@@ -37,7 +37,7 @@ export async function exchangeCodeForTokens(
   }
 
   // Calculate expiry time
-  const expiresAt = new Date(Date.now() + (tokens.expiry_date || 3600 * 1000));
+  const expiresAt = new Date(tokens.expiry_date ?? Date.now() + 3600 * 1000);
 
   // Store tokens in database
   const { error } = await supabaseAdmin.from("calendar_tokens").upsert({
@@ -95,7 +95,7 @@ export async function getValidAccessToken(
 
     // Update database with new token
     const newExpiresAt = new Date(
-      Date.now() + (credentials.expiry_date || 3600 * 1000)
+      credentials.expiry_date ?? Date.now() + 3600 * 1000
     );
 
     await supabaseAdmin
