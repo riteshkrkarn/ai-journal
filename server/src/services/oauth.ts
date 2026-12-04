@@ -1,5 +1,6 @@
 import { google } from "googleapis";
 import { supabaseAdmin } from "./supabase";
+import { createOAuthState } from "./oauthState";
 
 const REDIRECT_URI =
   process.env.GOOGLE_REDIRECT_URI || "http://localhost:3000/calendar/callback";
@@ -17,7 +18,7 @@ export function getAuthUrl(userId: string): string {
   return oauth2Client.generateAuthUrl({
     access_type: "offline",
     scope: ["https://www.googleapis.com/auth/calendar.events"],
-    state: userId, // Pass userId in state to identify user after redirect
+    state: createOAuthState(userId),
     prompt: "consent", // Force consent to get refresh token
   });
 }

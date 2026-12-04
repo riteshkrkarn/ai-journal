@@ -1,6 +1,7 @@
 import { Router } from "express";
 import type { Request, Response } from "express";
 import { authenticate } from "../middleware/auth";
+import { consumeOAuthState } from "../../services/oauthState";
 import {
   getAuthUrl,
   exchangeCodeForTokens,
@@ -68,14 +69,14 @@ router.get("/callback", async (req: Request, res: Response) => {
       `);
     }
 
-    const userId = state as string;
+    const userId = typeof state === "string" ? consumeOAuthState(state) : null;
 
     if (!userId) {
       return res.status(400).send(`
         <html>
           <body style="font-family: sans-serif; padding: 40px; text-align: center;">
             <h1>❌ Authorization Failed</h1>
-            <p>Missing user ID</p>
+            <p>Invalid or expired authorization request. Please try connecting again.</p>
           </body>
         </html>
       `);
