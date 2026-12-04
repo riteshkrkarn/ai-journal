@@ -10,7 +10,6 @@ import {
   getTeamByInviteCode,
   getTeamInviteCode,
 } from "../../services/teams";
-import { supabaseAdmin } from "../../services/supabase";
 
 const router = Router();
 
@@ -143,41 +142,6 @@ router.post("/join", async (req: Request, res: Response) => {
     if (error.message.includes("Team not found")) {
       return res.status(404).json({ error: "Invalid invite code" });
     }
-    res.status(500).json({ error: error.message || "Failed to join team" });
-  }
-});
-
-/**
- * POST /teams/:id/join - Join team by ID (deprecated, kept for backwards compatibility)
- */
-router.post("/:id/join", async (req: Request, res: Response) => {
-  try {
-    const userId = req.user!.id;
-    const { id } = req.params;
-
-    if (!id) {
-      return res.status(400).json({ error: "Team ID is required" });
-    }
-
-    // Check if team exists
-    const { data: team } = await supabaseAdmin
-      .from("teams")
-      .select("id, name")
-      .eq("id", id)
-      .single();
-
-    if (!team) {
-      return res.status(404).json({ error: "Team not found" });
-    }
-
-    await addTeamMember(id, userId);
-
-    res.json({
-      message: "Joined team successfully",
-      team,
-    });
-  } catch (error: any) {
-    console.error("[TEAMS] Join error:", error);
     res.status(500).json({ error: error.message || "Failed to join team" });
   }
 });
