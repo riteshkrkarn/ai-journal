@@ -8,6 +8,17 @@ import { sendVerificationCodeEmail } from "../../services/email";
 
 const router = Router();
 
+async function findUserByEmail(email: string) {
+  const perPage = 1000;
+  for (let page = 1; ; page++) {
+    const { data, error } = await supabaseAdmin.auth.admin.listUsers({ page, perPage });
+    if (error) throw error;
+    const user = data.users.find((item) => item.email?.toLowerCase() === email);
+    if (user) return user;
+    if (data.users.length < perPage) return null;
+  }
+}
+
 /**
  * POST /auth/signup - Create new account
  */
@@ -241,16 +252,7 @@ router.post("/password/request-code", async (req: Request, res: Response) => {
     }
 
     const normalizedEmail = String(email).trim().toLowerCase();
-    const { data: usersData, error: listError } =
-      await supabaseAdmin.auth.admin.listUsers();
-
-    if (listError) {
-      return res.status(500).json({ error: "Failed to verify account" });
-    }
-
-    const user = usersData.users.find(
-      (u) => u.email?.toLowerCase() === normalizedEmail
-    );
+    const user = await findUserByEmail(normalizedEmail);
 
     if (!user) {
       return res.status(404).json({
@@ -304,16 +306,7 @@ router.post("/password/confirm", async (req: Request, res: Response) => {
       return res.status(400).json({ error: check.error });
     }
 
-    const { data: usersData, error: listError } =
-      await supabaseAdmin.auth.admin.listUsers();
-
-    if (listError) {
-      return res.status(500).json({ error: "Failed to look up account" });
-    }
-
-    const user = usersData.users.find(
-      (u) => u.email?.toLowerCase() === normalizedEmail
-    );
+    const user = await findUserByEmail(normalizedEmail);
 
     if (!user) {
       return res.status(404).json({ error: "User not found" });
