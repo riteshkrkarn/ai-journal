@@ -181,12 +181,14 @@ export async function getTeamGoals(teamId: string) {
  * Update team goal completion status
  */
 export async function updateTeamGoalCompleted(
+  teamId: string,
   goalId: string,
   completed: boolean
 ) {
   const { data, error } = await supabase
     .from("goals")
     .update({ completed })
+    .eq("team_id", teamId)
     .eq("id", goalId)
     .select("id, title, completed")
     .single();

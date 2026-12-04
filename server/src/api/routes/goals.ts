@@ -344,7 +344,7 @@ router.put(
           .json({ error: "Only team leads can mark goals complete" });
       }
 
-      const goal = await updateTeamGoalCompleted(goalId, completed);
+      const goal = await updateTeamGoalCompleted(teamId, goalId, completed);
 
       res.json({
         message: completed
