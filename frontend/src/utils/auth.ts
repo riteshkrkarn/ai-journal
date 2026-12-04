@@ -10,6 +10,51 @@ const SESSION_ACTIVE_KEY = "auth_session_active";
 
 const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
 const ONE_DAY_MS = 24 * 60 * 60 * 1000;
+let refreshTimer: ReturnType<typeof setTimeout> | undefined;
+let refreshInFlight: Promise<void> | undefined;
+
+function scheduleRefresh(token: string) {
+  if (refreshTimer) clearTimeout(refreshTimer);
+  try {
+    const payload = token.split(".")[1];
+    if (!payload) return;
+    const claims = JSON.parse(atob(payload.replace(/-/g, "+").replace(/_/g, "/")));
+    if (typeof claims.exp !== "number") return;
+    const delay = Math.max(1000, claims.exp * 1000 - Date.now() - 60_000);
+    refreshTimer = setTimeout(() => { void refreshAuth(); }, Math.min(delay, 2_147_483_647));
+  } catch {
+    // Legacy tokens without a readable expiry are not automatically refreshed.
+  }
+}
+
+async function refreshAuth(): Promise<void> {
+  if (refreshInFlight) return refreshInFlight;
+  const refreshToken = localStorage.getItem(REFRESH_KEY);
+  if (!refreshToken || !getToken()) return;
+  refreshInFlight = (async () => {
+    try {
+      const response = await fetch(`${BASE}/auth/refresh`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ refreshToken }),
+      });
+      if (!response.ok) {
+        if (response.status === 401 && localStorage.getItem(REFRESH_KEY) === refreshToken) removeAuth();
+        else refreshTimer = setTimeout(() => { void refreshAuth(); }, 30_000);
+        return;
+      }
+      const { session } = await response.json();
+      if (localStorage.getItem(REFRESH_KEY) !== refreshToken) return;
+      if (typeof session?.access_token !== "string" || typeof session?.refresh_token !== "string") throw new Error("Invalid refresh response");
+      localStorage.setItem(TOKEN_KEY, session.access_token);
+      localStorage.setItem(REFRESH_KEY, session.refresh_token);
+      scheduleRefresh(session.access_token);
+    } catch {
+      if (localStorage.getItem(REFRESH_KEY) === refreshToken) refreshTimer = setTimeout(() => { void refreshAuth(); }, 30_000);
+    }
+  })().finally(() => { refreshInFlight = undefined; });
+  return refreshInFlight;
+}
 
 export const saveAuth = (
   access: string,
@@ -23,6 +68,7 @@ export const saveAuth = (
   localStorage.setItem(REFRESH_KEY, refresh);
   localStorage.setItem(EXPIRES_AT_KEY, String(expiresAt));
   localStorage.setItem(REMEMBER_ME_KEY, rememberMe ? "true" : "false");
+  scheduleRefresh(access);
 
   if (!rememberMe) {
     sessionStorage.setItem(SESSION_ACTIVE_KEY, "1");
@@ -32,6 +78,7 @@ export const saveAuth = (
 };
 
 export const removeAuth = () => {
+  if (refreshTimer) clearTimeout(refreshTimer);
   localStorage.removeItem(TOKEN_KEY);
   localStorage.removeItem(REFRESH_KEY);
   localStorage.removeItem(EXPIRES_AT_KEY);
@@ -70,6 +117,9 @@ export const getToken = (): string | null => {
 };
 
 export const hasAuth = () => !!getToken();
+
+const existingToken = getToken();
+if (existingToken) scheduleRefresh(existingToken);
 
 export async function register(email: string, pwd: string, name: string) {
   const res = await fetch(`${BASE}/auth/signup`, {
