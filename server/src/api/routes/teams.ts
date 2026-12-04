@@ -9,6 +9,7 @@ import {
   leaveTeam,
   getTeamByInviteCode,
   getTeamInviteCode,
+  isTeamMember,
 } from "../../services/teams";
 
 const router = Router();
@@ -71,6 +72,10 @@ router.get("/:id/members", async (req: Request, res: Response) => {
 
     if (!id) {
       return res.status(400).json({ error: "Team ID is required" });
+    }
+
+    if (!(await isTeamMember(userId, id))) {
+      return res.status(403).json({ error: "Not a team member" });
     }
 
     const members = await getTeamMembers(id);
