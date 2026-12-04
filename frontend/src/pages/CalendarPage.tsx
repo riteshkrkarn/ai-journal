@@ -18,6 +18,9 @@ const CalendarPage: React.FC<CalendarPageProps> = ({ onBack }) => {
 
   useEffect(() => {
     checkCalendarStatus();
+    const onFocus = () => { void checkCalendarStatus(); };
+    window.addEventListener("focus", onFocus);
+    return () => window.removeEventListener("focus", onFocus);
   }, []);
 
   const checkCalendarStatus = async () => {
@@ -52,11 +55,26 @@ const CalendarPage: React.FC<CalendarPageProps> = ({ onBack }) => {
         const data = await res.json();
         if (data.authUrl) {
           window.open(data.authUrl, "_blank");
-          setTimeout(() => checkCalendarStatus(), 2000);
+
         }
       }
     } catch (error) {
       console.error("[CALENDAR] Connect error:", error);
+    }
+  };
+
+  const handleDisconnect = async () => {
+    try {
+      const token = localStorage.getItem("jwt_token");
+      const res = await fetch(`${API_BASE_URL}/calendar/disconnect`, {
+        method: "DELETE",
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!res.ok) throw new Error("Unable to disconnect calendar");
+      setConnected(false);
+    } catch (error) {
+      console.error("[CALENDAR] Disconnect error:", error);
+      window.alert("Could not disconnect your calendar. Please try again.");
     }
   };
 
@@ -106,6 +124,7 @@ const CalendarPage: React.FC<CalendarPageProps> = ({ onBack }) => {
               Your Google Calendar is connected. You can schedule and review
               events directly through conversation with ReflectIQ.
             </p>
+            <button type="button" onClick={handleDisconnect} className="mt-5 rounded-lg border border-border px-4 py-2 text-sm font-medium hover:bg-secondary">Disconnect calendar</button>
             <p className="mt-4 font-mono text-xs text-muted-foreground">
               Example: "Add a design review meeting tomorrow at 2pm"
             </p>
@@ -136,7 +155,7 @@ const CalendarPage: React.FC<CalendarPageProps> = ({ onBack }) => {
           <Info className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
           <p className="text-xs leading-relaxed text-muted-foreground">
             Your calendar connection uses standard Google OAuth 2.0. You can
-            review or revoke access anytime from Settings.
+            disconnect here, and revoke Google access from your Google account.
           </p>
         </div>
       </main>
