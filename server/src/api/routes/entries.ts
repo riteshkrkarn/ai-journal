@@ -67,7 +67,8 @@ router.get("/:date", async (req: Request, res: Response) => {
       });
     }
 
-    const entry = await fetchEntryByDate(userId, date);
+    const entries = await fetchEntryByDate(userId, date);
+    const entry = entries[0];
 
     if (!entry) {
       return res.status(404).json({
@@ -253,8 +254,8 @@ router.delete("/:date", async (req: Request, res: Response) => {
     }
 
     // Check if entry exists
-    const entry = await fetchEntryByDate(userId, date);
-    if (!entry) {
+    const entries = await fetchEntryByDate(userId, date);
+    if (entries.length === 0) {
       return res.status(404).json({
         error: "No entry found for this date",
       });
