@@ -255,14 +255,12 @@ router.post("/password/request-code", async (req: Request, res: Response) => {
     const user = await findUserByEmail(normalizedEmail);
 
     if (!user) {
-      return res.status(404).json({
-        error: "No account found with that email address",
-      });
+      return res.json({ message: "If an account exists, a verification code will be sent." });
     }
 
     const otpResult = createOtp(normalizedEmail, "password_reset");
     if ("error" in otpResult) {
-      return res.status(429).json({ error: otpResult.error });
+      return res.json({ message: "If an account exists, a verification code will be sent." });
     }
 
     await sendVerificationCodeEmail(
@@ -271,7 +269,7 @@ router.post("/password/request-code", async (req: Request, res: Response) => {
       "password_reset"
     );
 
-    res.json({ message: "Password verification code sent to your email" });
+    res.json({ message: "If an account exists, a verification code will be sent." });
   } catch (error: any) {
     res.status(500).json({ error: error.message || "Internal server error" });
   }
