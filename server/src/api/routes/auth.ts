@@ -393,11 +393,28 @@ router.get("/me", authenticate, async (req: Request, res: Response) => {
         id: authData.user.id,
         email: authData.user.email,
         full_name: authData.user.user_metadata?.full_name,
+        bio: authData.user.user_metadata?.bio,
         created_at: authData.user.created_at,
       },
     });
   } catch (error: any) {
     res.status(500).json({ error: error.message || "Internal server error" });
+  }
+});
+
+router.patch("/me", authenticate, async (req: Request, res: Response) => {
+  const { fullName, bio } = req.body;
+  if (typeof fullName !== "string" || fullName.trim().length > 100 || typeof bio !== "string" || bio.length > 1000) {
+    return res.status(400).json({ error: "Invalid profile details" });
+  }
+  try {
+    const { data, error } = await supabaseAdmin.auth.admin.updateUserById(req.user!.id, {
+      user_metadata: { full_name: fullName.trim(), bio },
+    });
+    if (error || !data.user) return res.status(500).json({ error: "Failed to update profile" });
+    return res.json({ message: "Profile updated" });
+  } catch {
+    return res.status(500).json({ error: "Failed to update profile" });
   }
 });
 

@@ -15,6 +15,7 @@ import {
 import { ThemeToggle } from "../components/ThemeToggle";
 import {
   getProfile,
+  apiCall,
   requestPasswordCode,
   confirmPasswordReset,
 } from "../utils/auth";
@@ -85,6 +86,31 @@ const Settings: React.FC = () => {
       );
     } finally {
       setPwLoading(false);
+    }
+  };
+
+  const handleExport = async () => {
+    try {
+      const entries: unknown[] = [];
+      const limit = 500;
+      let total = 0;
+      do {
+        const page = await apiCall(`/entries?limit=${limit}&offset=${entries.length}`);
+        if (!Array.isArray(page.entries)) throw new Error("Invalid export response");
+        entries.push(...page.entries);
+        total = page.total;
+        if (page.entries.length === 0) break;
+      } while (entries.length < total);
+      const goals = await apiCall("/goals");
+      const blob = new Blob([JSON.stringify({ exportedAt: new Date().toISOString(), entries, goals: goals.goals }, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "reflectiq-export.json";
+      link.click();
+      URL.revokeObjectURL(url);
+    } catch {
+      window.alert("Could not export your data. Please try again.");
     }
   };
 
@@ -298,6 +324,7 @@ const Settings: React.FC = () => {
           </h2>
           <button
             type="button"
+            onClick={handleExport}
             className="w-full flex items-center justify-between rounded-lg border border-border bg-background p-3.5 text-left hover:bg-secondary/50 transition-colors"
           >
             <div className="flex items-center gap-3">

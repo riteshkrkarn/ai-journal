@@ -49,18 +49,21 @@ export async function getAllGoals(userId: string): Promise<
     created_at: string;
   }>
 > {
-  const { data, error } = await supabase
-    .from("goals")
-    .select("id, title, description, deadline, completed, created_at")
-    .eq("user_id", userId)
-    .is("team_id", null)
-    .order("deadline", { ascending: true });
-
-  if (error) {
-    throw new Error(`Failed to get goals: ${error.message}`);
+  const goals: Array<{ id: string; title: string; description: string; deadline: string; completed: boolean; created_at: string }> = [];
+  const pageSize = 500;
+  for (let offset = 0; ; offset += pageSize) {
+    const { data, error } = await supabase
+      .from("goals")
+      .select("id, title, description, deadline, completed, created_at")
+      .eq("user_id", userId)
+      .is("team_id", null)
+      .order("deadline", { ascending: true })
+      .order("id", { ascending: true })
+      .range(offset, offset + pageSize - 1);
+    if (error) throw new Error(`Failed to get goals: ${error.message}`);
+    goals.push(...(data || []));
+    if (!data || data.length < pageSize) return goals;
   }
-
-  return data || [];
 }
 
 /**

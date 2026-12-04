@@ -1,7 +1,8 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ArrowLeft, User, Mail, Calendar, Edit2, Save, X } from "lucide-react";
 import { ThemeToggle } from "../components/ThemeToggle";
+import { apiCall, getProfile } from "../utils/auth";
 
 interface ProfileData {
   name: string;
@@ -14,16 +15,38 @@ const Profile: React.FC = () => {
   const navigate = useNavigate();
   const [isEditing, setIsEditing] = useState(false);
   const [profileData, setProfileData] = useState<ProfileData>({
-    name: "User",
-    email: "user@example.com",
-    joinedDate: "October 2025",
-    bio: "Journaling my way to personal growth with AI assistance.",
+    name: "",
+    email: "",
+    joinedDate: "",
+    bio: "",
   });
   const [editedData, setEditedData] = useState<ProfileData>(profileData);
 
-  const handleSave = () => {
-    setProfileData(editedData);
-    setIsEditing(false);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    getProfile().then(({ user }) => {
+      const profile = { name: user.full_name || "", email: user.email || "", joinedDate: user.created_at ? new Date(user.created_at).toLocaleDateString() : "", bio: user.bio || "" };
+      setProfileData(profile);
+      setEditedData(profile);
+    }).catch(() => setError("Could not load your profile. Please try again."))
+      .finally(() => setLoading(false));
+  }, []);
+
+  const handleSave = async () => {
+    setSaving(true);
+    setError("");
+    try {
+      await apiCall("/auth/me", { method: "PATCH", body: JSON.stringify({ fullName: editedData.name, bio: editedData.bio }) });
+      setProfileData(editedData);
+      setIsEditing(false);
+    } catch {
+      setError("Could not save your profile. Please try again.");
+    } finally {
+      setSaving(false);
+    }
   };
 
   const handleCancel = () => {
@@ -54,7 +77,8 @@ const Profile: React.FC = () => {
       </header>
 
       <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-8 sm:px-6">
-        <div className="rounded-xl border border-border bg-card p-6 sm:p-8 space-y-6">
+        {error && <p role="alert" className="mb-4 text-sm text-destructive">{error}</p>}
+        {loading ? <p>Loading profile...</p> : !profileData.email ? null : <div className="rounded-xl border border-border bg-card p-6 sm:p-8 space-y-6">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-border pb-6">
             <div className="flex items-center gap-4">
               <div className="flex h-14 w-14 items-center justify-center rounded-xl bg-secondary text-foreground border border-border">
@@ -84,10 +108,11 @@ const Profile: React.FC = () => {
                 <button
                   type="button"
                   onClick={handleSave}
+                  disabled={saving}
                   className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3.5 py-2 text-xs font-semibold text-primary-foreground hover:bg-primary/90 transition-colors"
                 >
                   <Save className="h-3.5 w-3.5" />
-                  Save
+                  {saving ? "Saving..." : "Save"}
                 </button>
                 <button
                   type="button"
@@ -158,7 +183,7 @@ const Profile: React.FC = () => {
               )}
             </div>
           </div>
-        </div>
+        </div>}
       </main>
     </div>
   );

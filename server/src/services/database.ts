@@ -71,18 +71,21 @@ export async function getAllEntries(userId: string): Promise<
     embedding: string;
   }>
 > {
-  const { data, error } = await supabase
-    .from("entries")
-    .select("id, date, content, embedding")
-    .eq("user_id", userId)
-    .is("team_id", null)
-    .order("date", { ascending: false });
-
-  if (error) {
-    throw new Error(`Failed to get entries: ${error.message}`);
+  const entries: Array<{ id: string; date: string; content: string; embedding: string }> = [];
+  const pageSize = 500;
+  for (let offset = 0; ; offset += pageSize) {
+    const { data, error } = await supabase
+      .from("entries")
+      .select("id, date, content, embedding")
+      .eq("user_id", userId)
+      .is("team_id", null)
+      .order("date", { ascending: false })
+      .order("id", { ascending: false })
+      .range(offset, offset + pageSize - 1);
+    if (error) throw new Error(`Failed to get entries: ${error.message}`);
+    entries.push(...(data || []));
+    if (!data || data.length < pageSize) return entries;
   }
-
-  return data || [];
 }
 
 /**
