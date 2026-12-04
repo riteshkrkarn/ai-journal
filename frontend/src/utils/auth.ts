@@ -170,13 +170,17 @@ export async function confirmPasswordReset(
 
 export async function logout() {
   const token = getToken();
-  if (token) {
-    await fetch(`${BASE}/auth/signout`, {
-      method: "POST",
-      headers: { Authorization: `Bearer ${token}` },
-    });
+  try {
+    if (token) {
+      const res = await fetch(`${BASE}/auth/signout`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!res.ok) throw new Error("Failed to revoke session");
+    }
+  } finally {
+    removeAuth();
   }
-  removeAuth();
 }
 
 export async function getProfile() {

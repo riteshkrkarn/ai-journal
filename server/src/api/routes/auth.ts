@@ -341,6 +341,9 @@ router.post("/password/confirm", async (req: Request, res: Response) => {
  */
 router.post("/signout", authenticate, async (req: Request, res: Response) => {
   try {
+    const token = req.headers.authorization!.substring(7);
+    const { error } = await supabaseAdmin.auth.admin.signOut(token, "local");
+    if (error) return res.status(502).json({ error: "Failed to revoke session" });
     res.json({ message: "Signed out successfully" });
   } catch (error: any) {
     res.status(500).json({ error: error.message || "Internal server error" });
