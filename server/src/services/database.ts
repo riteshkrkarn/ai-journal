@@ -48,6 +48,7 @@ export async function fetchEntryByDate(
     .from("entries")
     .select("content")
     .eq("user_id", userId)
+    .is("team_id", null)
     .eq("date", date);
 
   if (error) {
@@ -74,6 +75,7 @@ export async function getAllEntries(userId: string): Promise<
     .from("entries")
     .select("id, date, content, embedding")
     .eq("user_id", userId)
+    .is("team_id", null)
     .order("date", { ascending: false });
 
   if (error) {
@@ -157,6 +159,7 @@ export async function getEntriesInRange(
     .from("entries")
     .select("date, content, embedding")
     .eq("user_id", userId)
+    .is("team_id", null)
     .gte("date", startDate)
     .lte("date", endDate)
     .order("date", { ascending: true });

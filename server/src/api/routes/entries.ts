@@ -267,6 +267,7 @@ router.delete("/:date", async (req: Request, res: Response) => {
       .from("entries")
       .delete()
       .eq("user_id", userId)
+      .is("team_id", null)
       .eq("date", date);
 
     if (error) {
