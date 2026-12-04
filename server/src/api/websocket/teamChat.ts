@@ -24,7 +24,6 @@ export function handleTeamWebSocket(ws: WebSocket, request: any) {
   ws.on("message", async (data: Buffer) => {
     try {
       const message = JSON.parse(data.toString());
-      console.log("[TEAM WS] Received:", message);
 
       // Handle authentication
       if (message.type === "auth") {

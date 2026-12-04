@@ -60,8 +60,6 @@ router.post("/signup", async (req: Request, res: Response) => {
  */
 router.get("/confirm", async (req: Request, res: Response) => {
   console.log("[AUTH] /confirm route hit");
-  console.log("[AUTH] Query params:", JSON.stringify(req.query));
-  console.log("[AUTH] Full URL:", req.originalUrl);
 
   const { token_hash, type } = req.query;
 

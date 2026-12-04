@@ -170,7 +170,6 @@ const TeamSpace: React.FC<TeamSpaceProps> = ({ onBack }) => {
 
     websocket.onmessage = (event) => {
       const data = JSON.parse(event.data);
-      console.log("[Team WS] Received:", data);
 
       if (data.type === "auth" && data.status === "authenticated") {
         setIsConnected(true);
@@ -358,7 +357,6 @@ const TeamSpace: React.FC<TeamSpaceProps> = ({ onBack }) => {
   // Handle send message
   const handleSendMessage = () => {
     console.log("[Team Chat] handleSendMessage called");
-    console.log("[Team Chat] messageInput:", messageInput);
     console.log("[Team Chat] ws:", wsRef.current ? "exists" : "null");
     console.log("[Team Chat] isConnected:", isConnected);
     console.log("[Team Chat] isStreaming:", isStreaming);
@@ -381,7 +379,6 @@ const TeamSpace: React.FC<TeamSpaceProps> = ({ onBack }) => {
     }
 
     const userMessage = messageInput.trim();
-    console.log("[Team Chat] Sending message:", userMessage);
 
     // Add user message to UI immediately
     setMessages((prev) => {

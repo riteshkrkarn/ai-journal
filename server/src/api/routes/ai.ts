@@ -18,12 +18,10 @@ router.post("/chat", authenticate, async (req: Request, res: Response) => {
       return res.status(400).json({ error: "Message is required" });
     }
 
-    console.log(`[AI] User ${userId}: ${message}`);
 
     const { runner } = await journalAgent(userId);
     const response = await runner.ask(message);
 
-    console.log(`[AI] Response: ${response.substring(0, 100)}...`);
 
     res.json({
       message: response,

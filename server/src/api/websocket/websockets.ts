@@ -104,9 +104,6 @@ export function setupWebSocket(server: HTTPServer) {
             return;
           }
 
-          const context = ws.teamId ? ` (Team: ${ws.teamId})` : "";
-          console.log(`[WS] User ${ws.userId}${context}: ${userMessage}`);
-
           try {
             // Initialize agent based on context (team or personal)
             console.log(
@@ -121,7 +118,6 @@ export function setupWebSocket(server: HTTPServer) {
             // Get AI response
             const response = await runner.ask(userMessage);
 
-            console.log(`[WS] Response: ${response.substring(0, 100)}...`);
 
             // Send response back
             ws.send(
