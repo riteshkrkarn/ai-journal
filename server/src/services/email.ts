@@ -56,10 +56,7 @@ export async function sendVerificationCodeEmail(
     process.env.RESEND_FROM_EMAIL || "ReflectIQ <onboarding@resend.dev>";
 
   if (!apiKey) {
-    console.warn(
-      `[EMAIL] RESEND_API_KEY is not set. Skipping Resend API call for ${toEmail} (${purpose}).`
-    );
-    return { sent: false, skipped: true };
+    throw new Error("Verification email service is not configured");
   }
 
   const subject =
