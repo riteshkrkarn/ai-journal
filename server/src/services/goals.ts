@@ -104,15 +104,19 @@ export async function updateGoalStatus(
   goalId: string,
   completed: boolean
 ): Promise<void> {
-  const { error } = await supabase
+  const { data, error } = await supabase
     .from("goals")
     .update({ completed })
     .eq("user_id", userId)
-    .eq("id", goalId);
+    .is("team_id", null)
+    .eq("id", goalId)
+    .select("id")
+    .maybeSingle();
 
   if (error) {
     throw new Error(`Failed to update goal: ${error.message}`);
   }
+  if (!data) throw new Error("Goal not found.");
 }
 
 /**
