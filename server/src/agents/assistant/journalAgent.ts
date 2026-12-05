@@ -139,7 +139,7 @@ export async function journalAgent(userId: string) {
   const getSummary = createTool({
     name: "getSummary",
     description:
-      "Fetch journal entries for a date range to create an AI-generated summary/analysis. Use this ONLY when user explicitly asks for a SUMMARY or ANALYSIS (e.g., 'summarize', 'analyze', 'tell me about'). DO NOT use this if user wants to see/read/get the actual entries. Defaults to last 7 days if no dates provided. You MUST analyze the returned entries and write a thoughtful 2-3 paragraph summary.",
+      "Fetch journal entries for a date range to summarize or analyze. Use when the user requests a summary or analysis. Defaults to the last 7 days when no dates are provided.",
     schema: z.object({
       startDate: z.string().optional().describe("Start date in YYYY-MM-DD format"),
       endDate: z.string().optional().describe("End date in YYYY-MM-DD format"),
@@ -177,7 +177,7 @@ export async function journalAgent(userId: string) {
       // Return the entries for the AI to summarize
       return `Found ${filteredEntries.length} entries from ${start} to ${end}${
         topic ? ` about "${topic}"` : ""
-      }:\n\n${entriesText}\n\n---\nNow write a thoughtful 2-3 paragraph summary analyzing these entries. Identify key themes, patterns, activities, and accomplishments. Make it conversational and insightful.`;
+      }:\n\n${entriesText}`;
     },
   });
 
@@ -560,6 +560,8 @@ PERSONAL CONTEXT: When past experiences or active goals would meaningfully help 
 
 GROUNDING: Distinguish what the user wrote from your interpretations. When referring to past entries, cite their dates when available. Semantic search can miss relevant entries: no matches does not mean the user has never written about the subject. Say when evidence is insufficient instead of inventing details.
 
+CONVERSATION: Respond to the user's actual intent. Answer direct questions directly; for reflection, acknowledge what they shared and ask a thoughtful follow-up only when useful. Match the response length and tone to the situation. Be warm and grounded without assuming feelings or offering unsolicited advice.
+
 CRITICAL TOOL SELECTION:
 - If user wants to SEE/READ/GET/FETCH entries (e.g., "give me my coding journals", "show me entries about X", "what are my recent journals"):
   → Use searchJournalEntries - returns actual entry content
@@ -579,7 +581,7 @@ When getSummary is called:
 1. The tool will return the entries with an instruction at the end
 2. Follow that instruction to write a thoughtful, well-structured summary
 3. Identify key themes, patterns, activities, and accomplishments
-4. Write 2-3 paragraphs that give meaningful insights, not just a list
+4. Give meaningful insights in a length appropriate to the evidence and request
 5. Make it conversational and engaging
 6. Use bullet points sparingly, only for highlighting specific dates/activities within your narrative
 
