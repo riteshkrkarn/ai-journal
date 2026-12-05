@@ -1,144 +1,94 @@
 <p align="center">
-  <img src="./server/public/logo.png" alt="ReflectIQ Logo" width="200"/>
+  <img src="frontend/public/favicon.svg" alt="ReflectIQ mark" width="88" height="88" />
 </p>
 
-# ReflectIQ
+<h1 align="center">ReflectIQ</h1>
 
-AI-powered journal that autonomously decides what to do based on your conversation. No buttons—just chat naturally.
+<p align="center">A conversational journal for reflection, goals, and shared progress.</p>
 
-**🚀 Live Demo:** [https://reflectiq.r2k.dev](https://reflectiq.r2k.dev)
+<p align="center"><a href="https://reflectiq.r2k.dev">Open the live app</a></p>
 
-## What It Does
+ReflectIQ turns natural conversation into a journal workspace. Share a reflection, revisit past entries by topic, track a goal, or collaborate with a team. The assistant can use your existing journal and goals as context when they are relevant to your request.
 
-Talk to the AI like a friend. It automatically:
+## What you can do
 
-- Saves journal entries when you share daily experiences
-- Creates goals when you mention deadlines
-- Searches past entries using semantic meaning
-- Tracks goal progress by analyzing your journal
-- Schedules Google Calendar events from natural language
+- **Journal naturally:** Save reflections through chat and look up entries by date or meaning.
+- **Track goals:** Create personal goals, check related journal mentions, and mark goals complete.
+- **Work with a team:** Share entries, search team journals, and manage team goals. Team goal creation is restricted to team leads.
+- **Connect Google Calendar:** Connect or disconnect your calendar and ask the assistant to create or list events. Scheduling requires a date, time, and time zone.
+- **Pick up a conversation:** Personal chat retains a bounded session on the current connection, so follow-up questions have context. A new connection starts a new session.
 
-## Features
+The personal assistant uses the current message to guard shared writes. For example, `Share to team Atlas: We shipped today` supplies both the team and the text to share. A team-goal request must also include its title, description, and deadline in `YYYY-MM-DD` format. See [assistant context boundaries](server/PRIVACY-CONTEXT.md) for details and limitations.
 
-- **Autonomous Journaling** - Auto-detects and saves daily reflections
-- **Semantic Search** - Find entries by meaning, not keywords (768-dim vectors)
-- **Smart Goal Tracking** - AI monitors progress via journal analysis
-- **Team Collaboration** - Create teams, share journal entries, and manage team goals
-- **Calendar Integration** - Backend implemented; Frontend integration pending (Google Cloud Console setup)
-- **Real-time Chat** - WebSocket with typing effects and auto-reconnect
-- **Multi-user Auth** - Secure JWT-based authentication
+## How it works
 
-## Tech Stack
+The React client connects to the Express server over an authenticated WebSocket. A personal or team agent uses the IQ AI ADK and Gemini to respond and call tools. Personal tools read and write user-scoped journal entries and goals in Supabase; journal search uses Google embeddings and cosine similarity. Google Calendar access is optional and requires OAuth configuration.
 
-**Frontend:** React 18, TypeScript, Vite, Tailwind CSS, WebSocket  
-**Backend:** Express.js, TypeScript, WebSocket (ws), Supabase PostgreSQL + pgvector  
-**AI:** IQ AI ADK v0.3.7, Google Gemini 2.5 Flash, text-embedding-004 (768-dim)  
-**Auth:** Supabase Auth, JWT tokens, Google OAuth 2.0
-
-## How It Works
-
-```
-1. User Message
-   ↓
-2. WebSocket → Backend (JWT auth)
-   ↓
-3. AI Agent (Gemini 2.5 Flash)
-   - Analyzes user intent
-   - Selects appropriate tool(s)
-   ↓
-4. Tool Execution
-   - Save journal entry (with embedding generation)
-   - Search entries (cosine similarity on vectors)
-   - Create/track goals
-   - Add calendar events
-   ↓
-5. Response streams back (word-by-word typing effect)
+```text
+Browser → authenticated WebSocket → agent → journal, goal, team, or calendar tools
+                                              ↓
+                                     Supabase / Google APIs
 ```
 
-**10 Autonomous Tools:**
+## Technology
 
-- Journal: `saveEntry`, `fetchEntry`, `searchEntries`, `getSummary`
-- Goals: `setGoal`, `listGoals`, `checkProgress`, `updateStatus`
-- Team: `saveTeamEntry`, `searchTeamEntries`, `setTeamGoal`, `listTeamGoals`
-- Calendar: `addEvent`, `listEvents` (Backend only)
+| Layer | Stack |
+| --- | --- |
+| Frontend | React 19, TypeScript, Vite, Tailwind CSS |
+| Server | Express, TypeScript, WebSocket (`ws`) |
+| AI | IQ AI ADK, Gemini 2.5 Flash for personal chat, Google text embeddings |
+| Data and authentication | Supabase PostgreSQL and Supabase Auth |
+| Calendar | Google Calendar API and OAuth 2.0 |
 
-AI picks the right tool automatically—no commands needed.
+## Getting started
 
-## Team Features
+You need Node.js and npm, a Supabase project with the tables and authentication configuration expected by the server, and a Google API key for the model and embeddings. Google OAuth credentials are needed for Calendar. Email authentication also uses Resend; see `server/.env.example`.
 
-- **Create & Join Teams** - Start a team or join with invite codes
-- **Team Journaling** - Share journal entries with team members
-- **Team Goals** - Set and track team-wide goals (lead-only)
-- **Real-time Team Chat** - Collaborate with teammates via WebSocket
-- **Team Insights** - Search and analyze team journal entries together
+1. Clone the repository and install both applications:
 
-## Setup
+   ```bash
+   git clone https://github.com/riteshkrkarn/ai-journal.git
+   cd ai-journal/server
+   npm ci
+   cd ../frontend
+   npm ci
+   ```
+
+2. Copy `server/.env.example` to `server/.env` and fill in the required credentials. The example lists Supabase, Google, Calendar OAuth, and Resend settings. Keep secret keys on the server.
+
+   The repository does not currently include a database schema or migration scripts. The Supabase project must be provisioned with the tables and columns used by the server before the app can operate.
+
+3. Start the API from `server`:
+
+   ```bash
+   npm run dev
+   ```
+
+4. In a separate terminal, start the frontend from `frontend`:
+
+   ```bash
+   npm run dev
+   ```
+
+   The API defaults to `http://localhost:3000` and Vite normally serves the frontend at `http://localhost:5173`. For different server addresses, set `VITE_API_BASE_URL` and `VITE_WS_BASE_URL` in the frontend environment.
+
+## Verification
+
+Run the offline assistant regression suite from `server`:
 
 ```bash
-# 1. Install
-git clone <repo-url>
-cd ai-journal
-npm install
-
-# 2. Configure .env
-GOOGLE_API_KEY=<gemini-key>
-SUPABASE_URL=<supabase-url>
-SUPABASE_ANON_KEY=<anon-key>
-SUPABASE_SECRET_KEY=<service-key>
-GOOGLE_CLIENT_ID=<oauth-client-id>
-GOOGLE_CLIENT_SECRET=<oauth-secret>
-GOOGLE_REDIRECT_URI=http://localhost:3000/calendar/callback
-JWT_SECRET=<random-string>
-
-# 3. Setup Supabase database (SQL in docs)
-# 4. Enable Google APIs (Gemini + Calendar)
-
-# 5. Run
-npm run api                    # Backend: localhost:3000
-cd src/frontend && npm run dev # Frontend: localhost:5173
+npm run test:agent
 ```
 
-## Usage Examples
+Build the frontend from `frontend`:
 
-**Journaling**
-
-```
-You: Today I finished the auth system and deployed to production
-AI: Great work! I've saved that to your journal.
+```bash
+npm run build
 ```
 
-**Goals**
-
-```
-You: I want to complete 15 DSA topics by December 31st
-AI: Goal created: "Complete 15 DSA topics". You can check it in the Goals page.
-```
-
-**Search**
-
-```
-You: When did I work on the calendar feature?
-AI: October 11th: "Built Google Calendar OAuth integration..."
-```
-
-**Progress**
-
-```
-You: How's my DSA goal going?
-AI: You've mentioned it 4 times:
-    - Oct 10: Binary search practice
-    - Oct 12: Dynamic programming
-    ...
-```
+The offline tests do not evaluate live model responses or external integrations. For synthetic, human-scored assistant scenarios, see the [evaluation guide](server/evaluations/README.md).
 
 ## Contributors
 
-**Ritesh Kumar Karn** - Backend & AI Services  
-[LinkedIn](https://www.linkedin.com/in/riteshkrkarn) • [X](https://x.com/riteshkrkarn) • [GitHub](https://github.com/riteshkrkarn)
-
-**Khushi Mishra** - Frontend  
-[LinkedIn](https://www.linkedin.com/in/khushi-mishra-06815931b/) • [X](https://x.com/Khushim1109) • [GitHub](https://github.com/Khushi256)
-
-## License
-
-MIT
+- **Ritesh Kumar Karn** — [LinkedIn](https://www.linkedin.com/in/riteshkrkarn) · [X](https://x.com/riteshkrkarn) · [GitHub](https://github.com/riteshkrkarn)
+- **Khushi Mishra** — [LinkedIn](https://www.linkedin.com/in/khushim1109) · [X](https://x.com/Khushi256) · [GitHub](https://github.com/Khushi256)
