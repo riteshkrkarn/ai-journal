@@ -444,7 +444,7 @@ const TeamSpace: React.FC<TeamSpaceProps> = ({ onBack }) => {
   // Show loading state
   if (loading) {
     return (
-      <div className="h-screen bg-background text-foreground flex items-center justify-center">
+      <div className="reflect-page h-screen bg-background text-foreground flex items-center justify-center">
         <div className="text-center">
           <div className="h-6 w-6 border-2 border-border border-t-primary rounded-full animate-spin mx-auto mb-3" />
           <p className="text-xs text-muted-foreground">Loading teams...</p>

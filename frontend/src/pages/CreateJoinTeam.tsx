@@ -92,7 +92,7 @@ const CreateJoinTeam: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen w-full bg-background text-foreground flex flex-col">
+    <div className="reflect-page min-h-screen w-full bg-background text-foreground flex flex-col">
       <div className="mx-auto flex w-full max-w-5xl items-center justify-between px-4 py-4 sm:px-6">
         <button
           type="button"

@@ -55,7 +55,7 @@ const Profile: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen w-full bg-background text-foreground flex flex-col">
+    <div className="reflect-page min-h-screen w-full bg-background text-foreground flex flex-col">
       <header className="sticky top-0 z-10 border-b border-border bg-card/95 backdrop-blur-sm">
         <div className="mx-auto flex max-w-3xl items-center justify-between px-4 py-3.5 sm:px-6">
           <div className="flex items-center gap-3">

@@ -441,7 +441,7 @@ const ChatBot: React.FC = () => {
   const completedCount = contextGoals.filter((g) => g.completed).length;
 
   return (
-    <div className="h-screen w-full bg-background text-foreground flex overflow-hidden">
+    <div className="journal-workspace h-screen w-full bg-background text-foreground flex overflow-hidden">
       {/* Left Navigation Rail */}
       <aside
         className={`${
@@ -565,7 +565,7 @@ const ChatBot: React.FC = () => {
       {/* Center Conversation Stage */}
       <div className="flex-1 flex flex-col h-screen min-w-0">
         {/* Top Header */}
-        <header className="h-14 border-b border-border bg-card/80 backdrop-blur-sm px-4 flex items-center justify-between shrink-0">
+        <header className="journal-header h-14 border-b border-border bg-card/80 px-4 flex items-center justify-between shrink-0">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
@@ -616,11 +616,11 @@ const ChatBot: React.FC = () => {
         <div className="flex-1 flex min-h-0 overflow-hidden">
           {/* Messages Column */}
           <div className="flex-1 flex flex-col min-w-0">
-            <div className="flex-1 overflow-y-auto px-4 py-6 sm:px-6">
+            <div className="journal-stream flex-1 overflow-y-auto px-4 py-6 sm:px-6">
               {messages.length === 0 ? (
-                <div className="mx-auto flex h-full max-w-xl flex-col justify-center">
+                <div className="journal-welcome mx-auto flex h-full max-w-xl flex-col justify-center">
                   <h2 className="font-display text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-                    What is on your mind today?
+                    What?s on your mind today?
                   </h2>
                   <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
                     Write naturally. ReflectIQ saves journal entries, creates
@@ -735,7 +735,7 @@ const ChatBot: React.FC = () => {
             </div>
 
             {/* Composer */}
-            <div className="border-t border-border bg-card/80 px-4 py-3.5 sm:px-6 shrink-0">
+            <div className="journal-composer px-4 py-3.5 sm:px-6 shrink-0">
               <div className="mx-auto flex max-w-3xl items-center gap-2.5">
                 <input
                   type="text"
