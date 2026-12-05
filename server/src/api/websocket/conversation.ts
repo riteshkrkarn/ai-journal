@@ -13,8 +13,7 @@ export class Conversation<T extends { ask(message: string): Promise<string> }> {
       this.turns = 0;
       this.contextKey = key;
     }
-    const response = await this.runner.ask(message);
     this.turns++;
-    return response;
+    return this.runner.ask(message);
   }
 }

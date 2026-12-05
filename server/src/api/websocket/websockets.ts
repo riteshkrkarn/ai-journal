@@ -5,6 +5,7 @@ import { teamAgent } from "../../agents/assistant/teamAgent";
 import { supabaseAdmin } from "../../services/supabase";
 import { Conversation } from "./conversation";
 import { dateInZone, validTimeZone } from "../../services/timezone";
+import { clearAuthentication } from "./authState";
 
 interface AuthenticatedWebSocket extends WebSocket {
   userId?: string;
@@ -29,6 +30,9 @@ export function setupWebSocket(server: HTTPServer) {
         // Handle authentication
         if (message.type === "auth") {
           const { token, teamId, timeZone } = message;
+          // A failed reauthentication must not leave the previous identity usable.
+          clearAuthentication(ws);
+          conversation = undefined;
 
           if (!token) {
             ws.send(
@@ -157,6 +161,7 @@ export function setupWebSocket(server: HTTPServer) {
     });
 
     ws.on("close", () => {
+      conversation = undefined;
       console.log(
         `[WS] Connection closed${ws.userId ? ` for user ${ws.userId}` : ""}`
       );
