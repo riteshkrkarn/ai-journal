@@ -3,6 +3,7 @@ import { WebSocketServer, WebSocket } from "ws";
 import { journalAgent } from "../../agents/assistant/journalAgent";
 import { teamAgent } from "../../agents/assistant/teamAgent";
 import { supabaseAdmin } from "../../services/supabase";
+import { Conversation } from "./conversation";
 
 interface AuthenticatedWebSocket extends WebSocket {
   userId?: string;
@@ -15,8 +16,11 @@ export function setupWebSocket(server: HTTPServer) {
 
   wss.on("connection", (ws: AuthenticatedWebSocket) => {
     console.log("[WS] New connection established");
+    let conversation: Conversation<{ ask(message: string): Promise<string> }> | undefined;
+    let pending = Promise.resolve();
 
-    ws.on("message", async (data: Buffer) => {
+    ws.on("message", (data: Buffer) => {
+      pending = pending.then(async () => {
       try {
         const message = JSON.parse(data.toString());
         console.log("[WS] Received message:", message.type);
@@ -56,6 +60,15 @@ export function setupWebSocket(server: HTTPServer) {
             ws.userId = user.id;
             ws.teamId = teamId || undefined;
             ws.isAuthenticated = true;
+            // Never carry a session across authentication or team changes.
+            const authenticatedUserId = user.id;
+            const authenticatedTeamId = ws.teamId;
+            conversation = new Conversation(async () => {
+              const { runner } = authenticatedTeamId
+                ? await teamAgent(authenticatedUserId, authenticatedTeamId)
+                : await journalAgent(authenticatedUserId);
+              return runner;
+            });
 
             const context = teamId ? ` for team ${teamId}` : "";
             console.log(`[WS] User authenticated: ${user.id}${context}`);
@@ -94,7 +107,7 @@ export function setupWebSocket(server: HTTPServer) {
 
           const { message: userMessage } = message;
 
-          if (!userMessage) {
+          if (typeof userMessage !== "string" || !userMessage.trim()) {
             ws.send(
               JSON.stringify({
                 type: "error",
@@ -105,18 +118,9 @@ export function setupWebSocket(server: HTTPServer) {
           }
 
           try {
-            // Initialize agent based on context (team or personal)
-            console.log(
-              `[WS] Initializing ${ws.teamId ? "team" : "personal"} agent...`
-            );
-            const { runner } = ws.teamId
-              ? await teamAgent(ws.userId, ws.teamId)
-              : await journalAgent(ws.userId);
-
-            console.log(`[WS] Agent initialized successfully`);
-
-            // Get AI response
-            const response = await runner.ask(userMessage);
+            const response = ws.teamId
+              ? await (await teamAgent(ws.userId, ws.teamId)).runner.ask(userMessage)
+              : await conversation!.ask(userMessage);
 
 
             // Send response back
@@ -148,6 +152,7 @@ export function setupWebSocket(server: HTTPServer) {
           })
         );
       }
+      });
     });
 
     ws.on("close", () => {
