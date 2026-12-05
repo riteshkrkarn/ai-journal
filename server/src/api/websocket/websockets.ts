@@ -4,6 +4,7 @@ import { journalAgent } from "../../agents/assistant/journalAgent";
 import { teamAgent } from "../../agents/assistant/teamAgent";
 import { supabaseAdmin } from "../../services/supabase";
 import { Conversation } from "./conversation";
+import { dateInZone, validTimeZone } from "../../services/timezone";
 
 interface AuthenticatedWebSocket extends WebSocket {
   userId?: string;
@@ -27,7 +28,7 @@ export function setupWebSocket(server: HTTPServer) {
 
         // Handle authentication
         if (message.type === "auth") {
-          const { token, teamId } = message;
+          const { token, teamId, timeZone } = message;
 
           if (!token) {
             ws.send(
@@ -66,9 +67,9 @@ export function setupWebSocket(server: HTTPServer) {
             conversation = new Conversation(async () => {
               const { runner } = authenticatedTeamId
                 ? await teamAgent(authenticatedUserId, authenticatedTeamId)
-                : await journalAgent(authenticatedUserId);
+                : await journalAgent(authenticatedUserId, timeZone);
               return runner;
-            });
+            }, 20, validTimeZone(timeZone) ? () => dateInZone(new Date(), timeZone) : undefined);
 
             const context = teamId ? ` for team ${teamId}` : "";
             console.log(`[WS] User authenticated: ${user.id}${context}`);

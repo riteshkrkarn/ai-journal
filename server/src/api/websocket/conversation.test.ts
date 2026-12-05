@@ -16,3 +16,14 @@ test("keeps context within a connection and rotates at the turn limit", async ()
   assert.equal(await second.ask("private"), "2:1");
   assert.equal(await first.ask("new session"), "3:1");
 });
+
+test("starts a fresh session when the local date changes", async () => {
+  let day = "2026-01-01", created = 0;
+  const conversation = new Conversation(async () => {
+    const id = ++created;
+    return { ask: async () => String(id) };
+  }, 20, () => day);
+  assert.equal(await conversation.ask("first"), "1");
+  day = "2026-01-02";
+  assert.equal(await conversation.ask("next day"), "2");
+});

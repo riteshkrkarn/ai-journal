@@ -169,7 +169,7 @@ const ChatBot: React.FC = () => {
       const ws = new WebSocket(`${WS_BASE_URL}/ws`);
 
       ws.onopen = () => {
-        ws.send(JSON.stringify({ type: "auth", token }));
+        ws.send(JSON.stringify({ type: "auth", token, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone }));
       };
 
       ws.onmessage = (event) => {

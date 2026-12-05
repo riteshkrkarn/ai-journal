@@ -8,6 +8,6 @@ Improve conversation quality using existing personal journals and goals.
 - [x] Use the actual search query and one embedding; filter weak matches.
 - [x] Add instructions for evidence-grounded, intent-aware responses (model evaluation pending).
 - [x] Prevent false success when a personal goal update matches no goal.
-- [ ] Improve date and time-zone handling; verify ambiguity and failures.
+- [x] Use the user's time zone for relative dates and calendar events; test invalid and ambiguous times.
 - [ ] Add behavior evaluations and review privacy boundaries.
 - [ ] Run applicable checks and commit each completed improvement separately.

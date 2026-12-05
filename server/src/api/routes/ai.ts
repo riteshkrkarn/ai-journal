@@ -11,7 +11,7 @@ const router = Router();
  */
 router.post("/chat", authenticate, async (req: Request, res: Response) => {
   try {
-    const { message } = req.body;
+    const { message, timeZone } = req.body;
     const userId = req.user!.id;
 
     if (!message || typeof message !== "string") {
@@ -19,7 +19,7 @@ router.post("/chat", authenticate, async (req: Request, res: Response) => {
     }
 
 
-    const { runner } = await journalAgent(userId);
+    const { runner } = await journalAgent(userId, timeZone);
     const response = await runner.ask(message);
 
 
