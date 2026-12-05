@@ -9,5 +9,7 @@ Improve conversation quality using existing personal journals and goals.
 - [x] Add instructions for evidence-grounded, intent-aware responses (model evaluation pending).
 - [x] Prevent false success when a personal goal update matches no goal.
 - [x] Use the user's time zone for relative dates and calendar events; test invalid and ambiguous times.
-- [ ] Add behavior evaluations and review privacy boundaries.
-- [ ] Run applicable checks and commit each completed improvement separately.
+- [x] Add synthetic behavior evaluation scenarios and a scoring tool; review privacy boundaries.
+- [x] Run applicable offline checks and commit completed improvements separately.
+
+Live model evaluations require an isolated test account and remain to be run.
