@@ -72,7 +72,7 @@ export async function addTeamMember(
 /**
  * Get user's teams
  */
-export async function getUserTeams(userId: string) {
+export async function getUserTeams(userId: string): Promise<Array<{ id: string; name: string; owner_id: string; created_at: string }>> {
   const { data, error } = await supabaseAdmin
     .from("team_members")
     .select(
@@ -90,8 +90,9 @@ export async function getUserTeams(userId: string) {
 
   if (error) throw new Error(`Failed to get teams: ${error.message}`);
 
-  // @ts-ignore - Supabase nested query typing
-  return (data || []).map((item) => item.teams).filter(Boolean);
+  type Team = { id: string; name: string; owner_id: string; created_at: string };
+  const rows = (data || []) as unknown as Array<{ teams: Team | Team[] | null }>;
+  return rows.flatMap(({ teams }) => teams ? (Array.isArray(teams) ? teams : [teams]) : []);
 }
 
 /**

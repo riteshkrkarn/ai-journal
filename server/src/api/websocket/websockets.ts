@@ -6,6 +6,7 @@ import { supabaseAdmin } from "../../services/supabase";
 import { Conversation } from "./conversation";
 import { dateInZone, validTimeZone } from "../../services/timezone";
 import { clearAuthentication } from "./authState";
+import { validateChatMessage } from "../../agents/assistant/guardrails";
 
 interface AuthenticatedWebSocket extends WebSocket {
   userId?: string;
@@ -14,12 +15,13 @@ interface AuthenticatedWebSocket extends WebSocket {
 }
 
 export function setupWebSocket(server: HTTPServer) {
-  const wss = new WebSocketServer({ server, path: "/ws" });
+  const wss = new WebSocketServer({ server, path: "/ws", maxPayload: 65536 });
 
   wss.on("connection", (ws: AuthenticatedWebSocket) => {
     console.log("[WS] New connection established");
     let conversation: Conversation<{ ask(message: string): Promise<string> }> | undefined;
     let pending = Promise.resolve();
+    let currentMessage = "";
 
     ws.on("message", (data: Buffer) => {
       pending = pending.then(async () => {
@@ -71,7 +73,7 @@ export function setupWebSocket(server: HTTPServer) {
             conversation = new Conversation(async () => {
               const { runner } = authenticatedTeamId
                 ? await teamAgent(authenticatedUserId, authenticatedTeamId)
-                : await journalAgent(authenticatedUserId, timeZone);
+                : await journalAgent(authenticatedUserId, timeZone, () => currentMessage);
               return runner;
             }, 20, validTimeZone(timeZone) ? () => dateInZone(new Date(), timeZone) : undefined);
 
@@ -112,17 +114,19 @@ export function setupWebSocket(server: HTTPServer) {
 
           const { message: userMessage } = message;
 
-          if (typeof userMessage !== "string" || !userMessage.trim()) {
+          const inputError = validateChatMessage(userMessage);
+          if (inputError) {
             ws.send(
               JSON.stringify({
                 type: "error",
-                message: "Message content is required",
+                message: inputError,
               })
             );
             return;
           }
 
           try {
+            currentMessage = userMessage;
             const response = ws.teamId
               ? await (await teamAgent(ws.userId, ws.teamId)).runner.ask(userMessage)
               : await conversation!.ask(userMessage);
@@ -137,23 +141,24 @@ export function setupWebSocket(server: HTTPServer) {
               })
             );
           } catch (agentError: any) {
-            console.error("[WS] Agent error:", agentError.message);
-            console.error("[WS] Agent error stack:", agentError.stack);
+            console.error("[WS] Agent request failed");
             ws.send(
               JSON.stringify({
                 type: "error",
-                error: `Agent error: ${agentError.message}`,
+                error: "Agent request failed. Please try again.",
               })
             );
             return;
+          } finally {
+            currentMessage = "";
           }
         }
       } catch (error: any) {
-        console.error("[WS] Error:", error);
+        console.error("[WS] Message handling failed");
         ws.send(
           JSON.stringify({
             type: "error",
-            message: error.message || "Internal server error",
+            message: "Message could not be processed.",
           })
         );
       }

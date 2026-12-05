@@ -14,7 +14,7 @@ test("scores complete observations and rejects failed or missing cases", () => {
     const file = join(directory, "observations.json");
     const script = fileURLToPath(new URL("./score.mjs", import.meta.url));
     writeFileSync(file, JSON.stringify(observations));
-    assert.match(execFileSync(process.execPath, [script, file], { encoding: "utf8" }), /8\/8 cases passed/);
+    assert.ok(execFileSync(process.execPath, [script, file], { encoding: "utf8" }).includes(`${cases.length}/${cases.length} cases passed`));
     observations[cases[0].id][0] = false;
     delete observations[cases[1].id];
     writeFileSync(file, JSON.stringify(observations));

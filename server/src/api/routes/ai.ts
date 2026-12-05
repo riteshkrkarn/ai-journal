@@ -2,6 +2,7 @@ import { Router } from "express";
 import type { Request, Response } from "express";
 import { authenticate } from "../middleware/auth";
 import { journalAgent } from "../../agents/assistant/journalAgent";
+import { validateChatMessage } from "../../agents/assistant/guardrails";
 
 const router = Router();
 
@@ -14,12 +15,11 @@ router.post("/chat", authenticate, async (req: Request, res: Response) => {
     const { message, timeZone } = req.body;
     const userId = req.user!.id;
 
-    if (!message || typeof message !== "string") {
-      return res.status(400).json({ error: "Message is required" });
-    }
+    const inputError = validateChatMessage(message);
+    if (inputError) return res.status(400).json({ error: inputError });
 
 
-    const { runner } = await journalAgent(userId, timeZone);
+    const { runner } = await journalAgent(userId, timeZone, () => message);
     const response = await runner.ask(message);
 
 
@@ -28,8 +28,8 @@ router.post("/chat", authenticate, async (req: Request, res: Response) => {
       timestamp: new Date().toISOString(),
     });
   } catch (error: any) {
-    console.error("[AI] Error:", error);
-    res.status(500).json({ error: error.message || "AI request failed" });
+    console.error("[AI] Chat request failed");
+    res.status(500).json({ error: "AI request failed. Please try again." });
   }
 });
 

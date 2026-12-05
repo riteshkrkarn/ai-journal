@@ -8,7 +8,7 @@
     "api": "tsx src/api/server.ts",
     "dev": "tsx watch src/api/server.ts",
     "test:ws": "tsx src/tests/wsTest.ts",
-    "test:agent": "tsx --test src/api/websocket/authState.test.ts src/api/websocket/conversation.test.ts src/agents/assistant/summaryEntries.test.ts src/services/timezone.test.ts evaluations/score.test.mjs"
+    "test:agent": "tsx --test src/api/websocket/authState.test.ts src/api/websocket/conversation.test.ts src/agents/assistant/guardrails.test.ts src/agents/assistant/summaryEntries.test.ts src/services/timezone.test.ts evaluations/score.test.mjs"
   },
   "keywords": [],
   "author": "",
