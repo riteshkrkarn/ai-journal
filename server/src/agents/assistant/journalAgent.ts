@@ -110,68 +110,12 @@ export async function journalAgent(userId: string) {
         .describe("The search query to find relevant journal entries"),
     }),
     fn: async ({ query }: { query: string }) => {
-      // Query expansion: if user asks about 'coding', include related terms
-      const normalized = query.toLowerCase();
-      const expansions: string[] = [query];
-      if (
-        /(coding|programming|code|dev|developer|software)/i.test(normalized)
-      ) {
-        expansions.push(
-          "programming",
-          "coding",
-          "software development",
-          "DSA",
-          "data structures",
-          "algorithms",
-          "leetcode",
-          "hackathon",
-          "project",
-          "Java",
-          "Python",
-          "TypeScript",
-          "JavaScript"
-        );
-      }
-
-      // Generate embeddings and aggregate search results
-      const allResults: {
-        date: string;
-        content: string;
-        similarity: number;
-      }[] = [];
-      for (const term of expansions) {
-        const emb = await generateEmbedding(term);
-        const res = await searchEntries(userId, emb, 100);
-        allResults.push(...res);
-      }
-
-      // Deduplicate by date+content pair keeping highest similarity
-      const dedupMap = new Map<
-        string,
-        { date: string; content: string; similarity: number }
-      >();
-      for (const r of allResults) {
-        const key = `${r.date}|${r.content}`;
-        const existing = dedupMap.get(key);
-        if (!existing || r.similarity > existing.similarity) {
-          dedupMap.set(key, r);
-        }
-      }
-      let deduped = Array.from(dedupMap.values()).sort(
-        (a, b) => b.similarity - a.similarity
-      );
-
-      // Progressive filtering: try 0.6, then 0.5, then 0.4 until we have at least 3, max 10
-      const thresholds = [0.6, 0.5, 0.4];
-      let filtered: typeof deduped = [];
-      for (const t of thresholds) {
-        filtered = deduped.filter((r) => r.similarity >= t);
-        if (filtered.length >= 3) break;
-      }
+      const embedding = await generateEmbedding(query);
+      const results = await searchEntries(userId, embedding, 10);
+      const filtered = results.filter((result) => result.similarity >= 0.5);
       if (filtered.length === 0) {
         return "No journal entries found matching your search.";
       }
-      filtered = filtered.slice(0, 10);
 
       const formattedResults = filtered
         .map(
