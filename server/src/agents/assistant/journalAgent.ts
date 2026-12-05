@@ -8,6 +8,7 @@ import {
   getEntriesInRange,
   saveTeamEntry,
   searchTeamEntries,
+  cosineSimilarity,
 } from "../../services/database";
 import { generateEmbedding } from "../../services/embeddings";
 import {
@@ -25,6 +26,7 @@ import {
   parseDateTime,
 } from "../../services/calendar";
 import { hasCalendarAccess } from "../../services/oauth";
+import { filterSummaryEntries } from "./summaryEntries";
 
 dotenv.config();
 
@@ -194,6 +196,11 @@ export async function journalAgent(userId: string) {
     name: "getSummary",
     description:
       "Fetch journal entries for a date range to create an AI-generated summary/analysis. Use this ONLY when user explicitly asks for a SUMMARY or ANALYSIS (e.g., 'summarize', 'analyze', 'tell me about'). DO NOT use this if user wants to see/read/get the actual entries. Defaults to last 7 days if no dates provided. You MUST analyze the returned entries and write a thoughtful 2-3 paragraph summary.",
+    schema: z.object({
+      startDate: z.string().optional().describe("Start date in YYYY-MM-DD format"),
+      endDate: z.string().optional().describe("End date in YYYY-MM-DD format"),
+      topic: z.string().optional().describe("Optional topic filter"),
+    }),
     fn: async (args: any) => {
       const { startDate, endDate, topic } = args || {};
       const start: string = (startDate ||
@@ -211,14 +218,7 @@ export async function journalAgent(userId: string) {
       let filteredEntries: Array<{ date: string; content: string }> = entries;
       if (topic) {
         const queryEmbedding = await generateEmbedding(topic);
-        const searchResults = await searchEntries(
-          userId,
-          queryEmbedding,
-          entries.length
-        );
-
-        filteredEntries = searchResults
-          .filter((r) => r.similarity >= 0.5)
+        filteredEntries = filterSummaryEntries(entries, start, end, queryEmbedding, cosineSimilarity)
           .map((r) => ({ date: r.date, content: r.content }));
       }
 
